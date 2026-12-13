@@ -53,14 +53,7 @@ export function loudness(db) {
  * @param {number} size 文字の大きさ(px)
  * @returns {string}
  */
-const fontOf = (size) => `900 ${size}px system-ui, sans-serif`;
-
-/**
- * 文字を固めて見せるための縁取りの太さ。当たり判定もこの太さを含めた形で作る。
- * @param {number} size 文字の大きさ(px)
- * @returns {number}
- */
-const strokeOf = (size) => size * 0.12;
+const fontOf = (size) => `900 ${size}px 'Noto Sans JP', system-ui, sans-serif`;
 
 /**
  * 話した文字を、その文字の形のまま物理演算でキャンバスに落とす。
@@ -77,6 +70,7 @@ export class CharRain {
     this.timers = [];
     this.nextAt = 0; // 次の文字を落とす時刻
     this.cursor = null; // 次の文字を落とす横位置
+    this.gen = 0; // リセットした回数。リセット前に頼んだ文字を落とさないために使う
     this.shapes = new Map(); // 文字の形のキャッシュ
     this.sprites = new Map(); // 描いた文字の画像のキャッシュ
     this.raf = 0;
@@ -137,16 +131,13 @@ export class CharRain {
     const key = ch + size;
     if (this.shapes.has(key)) return this.shapes.get(key);
 
-    // 文字を、描くときと同じ縁取りつきで小さなキャンバスに描く
+    // 文字を、描くときと同じ形で小さなキャンバスに描く
     const box = Math.ceil(size * 1.5);
     const off = new OffscreenCanvas(box, box);
     const c = off.getContext('2d', { willReadFrequently: true });
     c.font = fontOf(size);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    c.lineWidth = strokeOf(size);
-    c.strokeText(ch, box / 2, box / 2);
     c.fillText(ch, box / 2, box / 2);
     const data = c.getImageData(0, 0, box, box).data;
 
@@ -188,6 +179,10 @@ export class CharRain {
     // 小さい声は青、大きい声は赤にする
     const hue = Math.round(220 - 220 * k);
 
+    // 落とす前にフォントを読み込んでおく。読み込み前に描くと、別のフォントの形で覚えてしまう
+    const ready = document.fonts.load(fontOf(size), text).catch(() => {});
+    const gen = this.gen;
+
     for (const ch of text) {
       if (/\s/.test(ch)) continue;
       // 文の続きは右隣に落とし、右端まで来たら左端に戻す
@@ -197,7 +192,8 @@ export class CharRain {
 
       const now = performance.now();
       this.nextAt = Math.max(this.nextAt, now) + DROP_INTERVAL;
-      this.timers.push(setTimeout(() => this.addChar(ch, x, size, hue), this.nextAt - now));
+      const add = () => gen === this.gen && this.addChar(ch, x, size, hue);
+      this.timers.push(setTimeout(() => ready.then(add), this.nextAt - now));
     }
   }
 
@@ -264,7 +260,6 @@ export class CharRain {
 
   /**
    * 固まった文字の画像を作る。毎フレーム文字を描くと重いので、一度描いたものを使い回す。
-   * 濃い色の縁取りと、右下にずらした影で厚みを出す。
    * @param {string} ch 文字
    * @param {number} size 文字の大きさ(px)
    * @param {number} hue 文字の色相
@@ -283,13 +278,6 @@ export class CharRain {
     c.font = fontOf(size);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.lineJoin = 'round';
-    c.lineWidth = strokeOf(size);
-    c.fillStyle = c.strokeStyle = `hsl(${hue} 60% 25%)`;
-    c.strokeText(ch, size * 0.04, size * 0.06);
-    c.fillText(ch, size * 0.04, size * 0.06);
-    c.strokeStyle = `hsl(${hue} 65% 38%)`;
-    c.strokeText(ch, 0, 0);
     c.fillStyle = `hsl(${hue} 75% 55%)`;
     c.fillText(ch, 0, 0);
     off.box = box;
@@ -320,6 +308,7 @@ export class CharRain {
   clear() {
     this.timers.forEach(clearTimeout);
     this.timers = [];
+    this.gen++;
     this.nextAt = 0;
     this.cursor = null;
     Composite.remove(this.engine.world, this.chars());
