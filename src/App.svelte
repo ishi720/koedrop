@@ -52,9 +52,9 @@
   let level = $derived(currentDb == null ? 0 : loudness(currentDb));
 
   /** タイトルの文字と、1文字ずつの色相と大きさ。隣どうしが似た色・大きさにならないよう並べる */
-  const TITLE = [...'コエカタマリン'];
-  const TITLE_HUES = [215, 5, 150, 40, 195, 340, 95];
-  const TITLE_SIZES = [1.15, 0.85, 1.25, 0.9, 1.1, 0.8, 1.05];
+  const TITLE = [...'コエドロップ'];
+  const TITLE_HUES = [215, 5, 150, 40, 195, 340];
+  const TITLE_SIZES = [1.15, 0.85, 1.25, 0.9, 1.1, 0.95];
 
   async function startVolume() {
     try {
@@ -232,7 +232,7 @@
 
 <main>
   <header class="hero">
-    <h1 aria-label="コエカタマリン">
+    <h1 aria-label="コエドロップ">
       {#each TITLE as ch, i}<span style:--h={TITLE_HUES[i]} style:--s={TITLE_SIZES[i]} aria-hidden="true">{ch}</span>{/each}
     </h1>
   </header>
