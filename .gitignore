@@ -1,0 +1,5 @@
+# 依存パッケージ
+node_modules/
+
+# ビルド結果(GitHub Actions でビルドする)
+dist/
