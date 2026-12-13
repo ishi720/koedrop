@@ -82,12 +82,20 @@ export class CharRain {
     this.raf = 0;
     this.last = 0;
 
+    this.loop = this.loop.bind(this);
+
     // キャンバスの大きさが変わったら、解像度と壁の位置を合わせる
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     this.resize();
+  }
 
-    this.loop = this.loop.bind(this);
+  /**
+   * 止まっていた描画と物理演算を動かし始める。すでに動いていれば何もしない。
+   */
+  wake() {
+    if (this.raf) return;
+    this.last = 0;
     this.raf = requestAnimationFrame(this.loop);
   }
 
@@ -114,6 +122,8 @@ export class CharRain {
     Composite.add(this.engine.world, this.walls);
     // 寝ている文字も、床が動いたら起こす
     for (const b of this.chars()) Matter.Sleeping.set(b, false);
+    // 解像度を変えるとキャンバスが消えるので、描き直す
+    this.wake();
   }
 
   /**
@@ -219,6 +229,7 @@ export class CharRain {
     body.plugin.char = { ch, size, hue, dx: x - body.position.x, dy: y - body.position.y };
     Body.setAngle(body, (Math.random() - 0.5) * 0.4);
     Composite.add(this.engine.world, body);
+    this.wake();
 
     // 多くなりすぎたら古い文字から消す
     const chars = this.chars();
@@ -247,7 +258,8 @@ export class CharRain {
     this.last = t;
     Engine.update(this.engine, dt);
     this.draw();
-    this.raf = requestAnimationFrame(this.loop);
+    // 動いている文字がなくなったら、次に文字が来るまで休む。開いているだけで重くならないようにする
+    this.raf = this.chars().some((b) => !b.isSleeping) ? requestAnimationFrame(this.loop) : 0;
   }
 
   /**
@@ -311,6 +323,8 @@ export class CharRain {
     this.nextAt = 0;
     this.cursor = null;
     Composite.remove(this.engine.world, this.chars());
+    // 消えた文字の跡を描き直す
+    this.wake();
   }
 
   /**
@@ -319,6 +333,7 @@ export class CharRain {
   destroy() {
     this.clear();
     cancelAnimationFrame(this.raf);
+    this.raf = 0;
     this.observer.disconnect();
     Engine.clear(this.engine);
   }
