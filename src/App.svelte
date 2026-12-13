@@ -255,6 +255,7 @@
     </div>
 
     <p class="status" class:live={running}><span class="dot" aria-hidden="true"></span>{status}</p>
+    <p class="interim" aria-live="polite">{interim}</p>
 
     <div class="meter">
       <span class="label">音量</span>
@@ -268,7 +269,6 @@
 
   <div class="stage">
     <canvas bind:this={stage} aria-label="話した文字が固まって落ちる表示"></canvas>
-    <p class="interim" class:show={interim} aria-live="polite">{interim}</p>
   </div>
 
   <form class="typing" onsubmit={submitTyped}>
@@ -519,30 +519,16 @@
     width: 100%;
     height: 100%;
   }
-  /* 話している途中の文字。舞台の上に字幕のように重ねる */
+  /* 話している途中の文字。状態表示のすぐ下に出す。空のときも高さを保って、下の音量メーターが動かないようにする */
   .interim {
-    position: absolute;
-    left: 50%;
-    top: 16px;
-    max-width: calc(100% - 32px);
-    margin: 0;
-    padding: 6px 18px;
-    translate: -50% 0;
-    background: color-mix(in srgb, var(--ink) 82%, transparent);
-    color: var(--bg);
+    min-height: 1.7em;
+    margin: -8px 0 0;
+    color: var(--ink);
     font-size: 18px;
     font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: none;
-    opacity: 0;
-    transform: translateY(-6px);
-    transition: opacity 0.2s, transform 0.2s;
-  }
-  .interim.show {
-    opacity: 1;
-    transform: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -551,8 +537,7 @@
       animation: none;
     }
     button,
-    .fill,
-    .interim {
+    .fill {
       transition: none;
     }
   }
