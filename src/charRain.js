@@ -13,8 +13,8 @@ const DB_MIN = -50;
 const DB_MAX = -15;
 
 /** 文字の大きさの範囲(px) */
-const FONT_MIN = 24;
-const FONT_MAX = 40;
+const FONT_MIN = 32;
+const FONT_MAX = 56;
 
 /** 文字の形を調べるときの、マス目の細かさ(文字の大きさに対する割合) */
 const GRID = 1 / 10;
@@ -69,7 +69,6 @@ export class CharRain {
     this.walls = [];
     this.timers = [];
     this.nextAt = 0; // 次の文字を落とす時刻
-    this.cursor = null; // 次の文字を落とす横位置
     this.gen = 0; // リセットした回数。リセット前に頼んだ文字を落とさないために使う
     this.shapes = new Map(); // 文字の形のキャッシュ
     this.sprites = new Map(); // 描いた文字の画像のキャッシュ
@@ -185,23 +184,15 @@ export class CharRain {
 
     for (const ch of text) {
       if (/\s/.test(ch)) continue;
-      // 文の続きは右隣に落とし、右端まで来たら左端に戻す
-      if (this.cursor == null || this.cursor + size > this.w) this.cursor = Math.random() * Math.min(80, this.w / 4);
-      const x = this.cursor + size / 2;
-      this.cursor += size * 0.9;
+      // 横の位置はランダム。文字の幅の半分だけ内側にして、左右の壁にめり込まないようにする
+      const half = size * 0.75;
+      const x = half + Math.random() * Math.max(0, this.w - half * 2);
 
       const now = performance.now();
       this.nextAt = Math.max(this.nextAt, now) + DROP_INTERVAL;
       const add = () => gen === this.gen && this.addChar(ch, x, size, hue);
       this.timers.push(setTimeout(() => ready.then(add), this.nextAt - now));
     }
-  }
-
-  /**
-   * 文が終わったら、次の文は新しい位置から落とす。
-   */
-  endPhrase() {
-    this.cursor = null;
   }
 
   /**
@@ -310,7 +301,6 @@ export class CharRain {
     this.timers = [];
     this.gen++;
     this.nextAt = 0;
-    this.cursor = null;
     Composite.remove(this.engine.world, this.chars());
     // 消えた文字の跡を描き直す
     this.wake();

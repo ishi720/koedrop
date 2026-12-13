@@ -112,10 +112,7 @@
       wmax = -Infinity;
       dropped = end;
     }
-    if (final) {
-      dropped = 0;
-      rain?.endPhrase();
-    }
+    if (final) dropped = 0;
   }
 
   function start() {
@@ -228,7 +225,6 @@
     const text = typed.trim();
     if (!text) return;
     rain?.drop(text, null);
-    rain?.endPhrase();
     typed = '';
   }
 </script>
