@@ -46,6 +46,15 @@
   else if (!window.isSecureContext)
     status = 'http://localhost か https で開いてください(IP アドレス指定だとマイクが使えません)';
 
+  /**
+   * スマホかどうか。スマホはマイクを1か所でしか使えず、音量計測(getUserMedia)が
+   * マイクを取ると音声認識に音が届かなくなるので、音量計測をしない。
+   */
+  const MOBILE =
+    navigator.userAgentData?.mobile ??
+    (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+
   const fmt = (v) => (v == null ? '—' : v.toFixed(1));
 
   /** 音量メーターの長さ(0〜1)。文字の大きさと同じ基準で測る */
@@ -134,7 +143,8 @@
       gotAudio = true;
       emptyEnds = 0;
       // 音声認識がマイクをつかんでから音量計測を始める(取り合い防止)
-      if (!analyser && !stream) startVolume();
+      if (MOBILE) volNote = '(スマホでは音声認識とマイクを取り合うため、音量は測りません)';
+      else if (!analyser && !stream) startVolume();
     };
     rec.onresult = (e) => {
       let it = '';
